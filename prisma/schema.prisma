@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+  chats     ChatParticipant[]
+  messages  Message[]
+}
+
+model Chat {
+  id           String            @id // custom ID like "1-2"
+  createdAt    DateTime          @default(now())
+  participants ChatParticipant[]
+  messages     Message[]
+  lastMessage  String?
+}
+
+model ChatParticipant {
+  id      Int   @id @default(autoincrement())
+  chat    Chat  @relation(fields: [chatId], references: [id])
+  chatId  String
+  user    User  @relation(fields: [userId], references: [id])
+  userId  Int
+
+  @@unique([chatId, userId])
+}
+
+model Message {
+  id           Int      @id @default(autoincrement())
+  chat         Chat     @relation(fields: [chatId], references: [id])
+  chatId       String
+  sender       User     @relation(fields: [senderId], references: [id])
+  senderId     Int
+  text         String?
+  attachments  Attachment[]
+  createdAt    DateTime @default(now())
+}
+
+model Attachment {
+  id         Int     @id @default(autoincrement())
+  message    Message @relation(fields: [messageId], references: [id])
+  messageId  Int
+  fileName   String
+  filePath   String
+  mimeType   String
+}
